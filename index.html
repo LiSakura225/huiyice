@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>时光回忆册</title>
+    <!-- 背景音乐：初始状态设为 muted(静音)、autoplay(自动播放)、loop(循环) -->
+    <audio id="bgMusic" src="https://videotourl.com/audio/1780807492302-a2a2a27f-5523-4e13-92e5-299756a421eb.mp3" autoplay
+           muted loop preload="auto"></audio>
+
+    <script> //  音乐自动播放与交互解锁逻辑
+    const audio = document.getElementById('bgMusic');
+    const hint = document.getElementById('musicHint');
+
+    // 显示提示框，引导用户点击
+    window.onload = () => { hint.style.opacity = '1'; };
+
+    // 监听页面的首次点击事件 (once: true 确保只触发一次)
+    document.addEventListener('click', () => {
+    audio.play().then(() => {
+    audio.muted = false; // 取消静音
+    audio.volume = 0.5; // 设置音量为50%，避免突然过大吓到用户
+    hint.innerText = '🎶 音乐播放中...';
+    setTimeout(() => { hint.style.opacity = '0'; }, 2000); // 2秒后隐藏提示
+    }).catch(e => console.warn('播放被阻止:', e));
+    }, { once: true });
+    </script>
+
+    <style>
+        /* --- 基础重置与原有样式保持不变 --- */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+            background-color: #f9f9f9;
+            color: #333;
+            line-height: 1.6;
+            min-height: 100vh;
+            position: relative; /* 为伪元素定位做准备 */
+            overflow-x: hidden; /* 防止落叶动画超出屏幕导致横向滚动 */
+        }
+
+        /* --- 纯CSS落叶背景层 --- */
+        body::before {
+            content: "";
+            position: fixed; /* 固定定位，滚动页面时落叶保持在视口内 */
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; /* 关键：让鼠标事件穿透背景，不影响点击照片和卡片 */
+            z-index: 0; /* 置于内容下方 */
+            opacity: 0.6;
+            background-image:
+                url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 0 C60 20, 80 30, 100 50 C80 60, 60 80, 50 100 C40 80, 20 60, 0 50 C20 30, 40 20, 50 0Z' fill='%23d4a373'/%3E%3C/svg%3E"),
+                url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 0 C60 20, 80 30, 100 50 C80 60, 60 80, 50 100 C40 80, 20 60, 0 50 C20 30, 40 20, 50 0Z' fill='%23e9c46a'/%3E%3C/svg%3E");
+            background-size: 40px 40px, 60px 60px;
+            background-repeat: repeat;
+            animation: leafFall 20s linear infinite;
+        }
+
+        @keyframes leafFall {
+            0% { transform: translateY(-10%) rotate(0deg); }
+            100% { transform: translateY(10%) rotate(15deg); }
+        }
+
+        /* --- 原有内容样式保持不变，增加相对层级确保在落叶之上 --- */
+        header, .gallery-container, .modal-overlay {
+            position: relative;
+            z-index: 1;
+        }
+
+        header {
+            text-align: center;
+            padding: 60px 20px;
+        }
+
+        h1 { font-size: 2.5rem; color: #4a4a4a; margin-bottom: 10px; }
+        p.subtitle { font-size: 1.1rem; color: #777; }
+
+        .gallery-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px 60px;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .photo-card {
+            background: #fff;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            cursor: pointer;
+        }
+
+        .photo-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+        }
+
+        .photo-card img {
+            width: 100%;
+            height: 220px;
+            object-fit: cover;
+            display: block;
+        }
+
+        .photo-info {
+            padding: 15px;
+        }
+
+        .photo-info h3 { font-size: 1.1rem; margin-bottom: 5px; color: #333; }
+        .photo-info span { font-size: 0.85rem; color: #999; }
+
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: none; justify-content: center; align-items: center;
+            z-index: 1000; opacity: 0; transition: opacity 0.3s ease;
+        }
+        .modal-overlay.active { display: flex; opacity: 1; }
+        .modal-overlay img {
+            max-width: 90%; max-height: 90%; border-radius: 8px;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>时光回忆册</h1>
+    <p class="subtitle">记录每一个瞬间</p >
+</header>
+
+<div class="gallery-container" id="gallery"></div>
+
+<div class="modal-overlay" id="modal">
+    <img src=“" alt="大图预览" id="modal-img">
+</div>
+
+<script>
+    // --- JavaScript 逻辑部分完全保持不变 ---
+    const photos = [
+        { url: "https://img.cdn1.vip/i/6a23feeba87e8_1780743915.webp", title: "2024元旦联欢会", date: "2023-12-29" },
+        { url: "https://img.cdn1.vip/i/6a23ffbbb1135_1780744123.webp", title: "2024元旦联欢会", date: "2023-12-29" },
+        { url: "https://img.cdn1.vip/i/6a23fe34f1bd0_1780743732.webp", title: "2024元旦联欢会", date: "2023-12-29" },
+
+        { url: "https://img.cdn1.vip/i/6a23ffc7752cf_1780744135.webp", title: "军训", date: "2023-8-22" },
+        { url: "https://img.cdn1.vip/i/6a23ffbcc1d6a_1780744124.webp", title: "2022运动会", date: "2022-9-30" },
+
+        { url: "https://img.cdn1.vip/i/6a23ffc648420_1780744134.webp", title: "2023运动会", date: "2023-9-29" },
+        { url: "https://img.cdn1.vip/i/6a23ffbb17133_1780744123.webp", title: "2023运动会", date: "2023-9-30" },
+
+        { url: "https://img.cdn1.vip/i/6a24f9e967255_1780808169.webp", title: "2024运动会", date: "2024-9-30" },
+
+
+        { url: "https://img.cdn1.vip/i/6a23ffc941ea8_1780744137.webp", title: "2021", date: "2021-10-18" },
+
+        { url: "https://img.cdn1.vip/i/6a24f290ba70b_1780806288.webp", title: "合唱比赛", date: "2023-11-17" },
+        { url: "https://img.cdn1.vip/i/6a24f2995f1e4_1780806297.webp", title: "合唱比赛", date: "2023-11-17" },
+
+        { url: "https://img.cdn1.vip/i/6a24f36a3b65f_1780806506.webp", title: "植物园", date: "2024-4-30" },
+        { url: "https://img.cdn1.vip/i/6a24f365e724d_1780806501.jpg", title: "植物园", date: "2024-4-30" },
+        { url: "https://img.cdn1.vip/i/6a24f360256de_1780806496.jpg", title: "植物园", date: "2024-4-30" },
+        { url: "https://img.cdn1.vip/i/6a24f3584b68d_1780806488.webp", title: "植物园", date: "2024-4-30" },
+        { url: "https://img.cdn1.vip/i/6a24f389d2c7b_1780806537.webp", title: "植物园", date: "2024-4-30" },
+        { url: "https://img.cdn1.vip/i/6a24f382a9d20_1780806530.webp", title: "植物园", date: "2024-4-30" },
+
+        { url: "https://img.cdn1.vip/i/6a24f4afd13e7_1780806831.webp", title: "小中考", date: "2024-6-20" },
+        { url: "https://img.cdn1.vip/i/6a24f4adbd8eb_1780806829.webp", title: "小中考", date: "2024-6-20" },
+
+        { url: "https://img.cdn1.vip/i/6a24f5aa36139_1780807082.webp", title: "懂得说一下", date: "2024-9-23" },
+        { url: "https://img.cdn1.vip/i/6a24f5ad06a34_1780807085.webp", title: "懂得说一下", date: "2024-9-23" },
+
+        { url: "https://img.cdn1.vip/i/6a24fac0457cf_1780808384.webp", title: "2025元旦联欢会", date: "2024-12-31" },
+        { url: "https://img.cdn1.vip/i/6a24fac220b1a_1780808386.webp", title: "2025元旦联欢会", date: "2024-12-31" },
+        { url: "https://img.cdn1.vip/i/6a24fac30dd7f_1780808387.webp", title: "2025元旦联欢会", date: "2024-12-31" },
+
+        { url: "https://img.cdn1.vip/i/6a24fac508041_1780808389.webp", title: "2025元旦联欢会", date: "2024-12-31" },
+        { url: "https://img.cdn1.vip/i/6a24fac27e501_1780808386.webp", title: "2025元旦联欢会", date: "2024-12-31" },
+        { url: "https://img.cdn1.vip/i/6a24fabfb0534_1780808383.webp", title: "2025元旦联欢会", date: "2024-12-31" },
+        { url: "https://img.cdn1.vip/i/6a24fac6016fe_1780808390.webp", title: "2022级毕业照", date: "2025-6-27" },
+
+
+
+
+
+    ];
+
+    const galleryEl = document.getElementById('gallery');
+    const modalEl = document.getElementById('modal');
+    const modalImg = document.getElementById('modal-img');
+
+    photos.forEach(photo => {
+        const card = document.createElement('div');
+        card.className = 'photo-card';
+        card.innerHTML = `
+            <img src="${photo.url}" alt="${photo.title}">
+            <div class="photo-info">
+                <h3>${photo.title}</h3>
+                <span>${photo.date}</span>
+            </div>
+        `;
+        card.addEventListener('click', () => openModal(photo.url));
+        galleryEl.appendChild(card);
+    });
+
+    function openModal(url) {
+        modalImg.src = url;
+        modalEl.classList.add('active');
+    }
+
+    modalEl.addEventListener('click', () => {
+        modalEl.classList.remove('active');
+    });
+
+
+
+</script>
+</body>
+</html>
